@@ -85,7 +85,7 @@ function defaultPage(purpose) {
   var r2tail = email ? ch("@") : (url ? ch("/") : ch("'"))
   var r3tail = (email || url) ? { a: "text", v: ".com", l: ".com", w: 1 } : ch("?")
   return [
-    chars("q w e r t y u i o p").concat([backspace(2)]),
+    [sym("Tab", ICON.tab, 1)].concat(chars("q w e r t y u i o p"), [backspace(1)]),
     [pad(0.5)].concat(chars("a s d f g h j k l"), [r2tail, enter(1.5)]),
     [shiftKey(1)].concat(chars("z x c v b n m , ."), [r3tail, shiftKey(1)]),
     [act("page", "&123", 1.25, "sym1"), act("ctrl", "Ctrl", 1), act("super", "Super", 1.25),
@@ -155,7 +155,7 @@ function rowsFor(layout, page, purpose, fn) {
 
 // Split cuts each row of the Default page in two, the way Windows' split
 // keyboard puts one half under each thumb.
-var SPLIT_AT = [5, 6, 5, 4]  // the second row counts its half-key indent
+var SPLIT_AT = [6, 6, 5, 4]  // the second row counts its half-key indent
 
 // ------------------------------------------------------------------ geometry
 

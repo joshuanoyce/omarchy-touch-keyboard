@@ -27,7 +27,7 @@ A keyboard icon appears on the bar. Tap it to show or hide the keyboard; right-c
 
 ![Traditional, split, symbols, emoji and settings](docs/layouts.png)
 
-- **Layouts:** Default, Split (one half under each thumb), Small (floating), and Traditional (Esc, number row, Fn row, Ctrl/Super/Alt, arrows).
+- **Layouts:** Default, Split (one half under each thumb), Small (floating), and Traditional (Esc, number row, Fn row, Ctrl/Super/Alt, arrows). Every layout has Tab and Super.
 - **Pages:** `&123` with two symbol pages and a number pad, an emoji page with kaomoji, and a phone-style number pad that opens on its own for numeric fields.
 - **Typing like Windows:**
   - Long-press for accents (é, ñ, ß…).
@@ -89,17 +89,15 @@ The plugin and the helper talk over stdin/stdout, one line per message. Window m
 Written and used on a Surface Pro 6 (linux-surface kernel, Hyprland 0.56, Omarchy shell). These are tested on that device:
 
 - every layout
-- portrait rotation and restore
+- auto-rotation into portrait both ways, and back
 - auto pop-up on text fields
 - Super shortcuts (workspace switching, the keybindings menu)
-- the move, resize and maximize actions the window handles send
+- dragging, resizing and double-tap-to-maximize windows by finger
 
-Not yet confirmed:
+Not yet confirmed on other devices:
 
-- the window handles under a real finger (so far tested by sending the same actions directly)
-
-- the portrait direction on other devices (there is a setting to flip it)
-- tablet-mode detection on devices whose cover keyboard has a different name (set `coverKeyboard`)
+- the portrait direction (there is a setting to flip it)
+- tablet-mode detection when the cover keyboard has a different name (set `coverKeyboard`)
 
 Swipe typing, handwriting, voice typing and word suggestions are not included.
 
