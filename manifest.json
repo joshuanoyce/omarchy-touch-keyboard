@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "joshuanoyce.touch-keyboard",
+  "name": "Touch keyboard",
+  "version": "1.0.0",
+  "author": "joshuanoyce",
+  "description": "Windows 11 style on-screen keyboard with accelerometer auto-rotation for Surface tablets",
+  "kinds": [
+    "service",
+    "bar-widget"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Touch keyboard",
+    "description": "Show or hide the touch keyboard; right-click locks rotation",
+    "category": "Input",
+    "defaultSection": "right",
+    "allowMultiple": false
+  }
+}
