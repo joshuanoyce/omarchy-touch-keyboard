@@ -101,7 +101,8 @@ Written and used on a Surface Pro 6 (linux-surface kernel, Hyprland 0.56, Omarch
 - auto pop-up on text fields
 - Super shortcuts (workspace switching, the keybindings menu)
 - dragging, resizing and double-tap-to-maximize windows by finger
-- holding the dock out (via the `dockPin` / `dockUnpin` IPC; finger swipes still to be confirmed)
+- swiping the dock up and having it stay out until dismissed
+- closing, tiling, maximizing and minimizing windows by tapping their title-bar buttons, with the cover attached
 
 Not yet confirmed on other devices:
 
