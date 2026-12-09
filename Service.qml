@@ -131,8 +131,11 @@ Item {
     shown = true
   }
 
+  property double hiddenAt: 0
+
   function hide() {
     hideTimer.stop()
+    hiddenAt = Date.now()
     shown = false
     autoShown = false
     menuOpen = false
@@ -358,6 +361,11 @@ Item {
     } else if (msg.ev === "surrounding") {
       historyKnown = true
       history = String(msg.before || "").slice(-12)
+      // Closed while the field kept focus, then the field was tapped again:
+      // that isn't a new focus, but the app reports its text and cursor anew.
+      // Like Windows, bring the keyboard back. The short grace period skips
+      // the report some apps send as the keyboard goes away.
+      if (!shown && fieldFocused && setting("autoShow") && Date.now() - hiddenAt > 500) show(true)
     } else if (msg.ev === "deactivate") {
       fieldFocused = false
       historyKnown = false
