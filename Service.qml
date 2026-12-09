@@ -46,6 +46,8 @@ Item {
     manageFcitx: true,
     fcitxStopped: false,
     windowHandles: true,        // touch grab handles on floating windows, tablet mode only
+    touchButtons: true,         // touch targets over title-bar buttons, any mode
+    dockStaysOpen: true,        // a dock brought up by touch stays until dismissed
     floatX: -1,
     floatY: -1,
     recentEmoji: []
@@ -559,8 +561,14 @@ Item {
   }
 
   readonly property bool handlesActive: settingsLoaded && tabletMode && setting("windowHandles")
+  readonly property bool buttonsActive: settingsLoaded && setting("touchButtons")
   WindowHandles {
     id: windowHandles
+    ctl: root
+  }
+
+  DockTouch {
+    id: dockTouch
     ctl: root
   }
 
@@ -572,7 +580,8 @@ Item {
     function state(): string {
       return JSON.stringify({
         shown: root.shown, layout: root.layout, docked: root.docked, page: root.page,
-        tabletMode: root.tabletMode, windowHandles: root.handlesActive, inputMethod: root.imState, fieldFocused: root.fieldFocused,
+        tabletMode: root.tabletMode, windowHandles: root.handlesActive, touchButtons: root.buttonsActive,
+        dockEdge: dockTouch.active, dockPinned: dockTouch.pinned, dockMouseBypass: dockTouch.mouseBypass, inputMethod: root.imState, fieldFocused: root.fieldFocused,
         transform: root.displayTransform, rotationLocked: root.setting("rotationLocked"),
         accel: root.lastReading
       })
@@ -603,6 +612,9 @@ Item {
       root.applyMode()
       return root.tabletMode ? "tablet" : "laptop"
     }
+    // Testing aids for the dock hold: what a finger on the dock's edge does, and a tap elsewhere.
+    function dockPin(): string { dockTouch.pin(); return dockTouch.pinned ? "pinned" : "inactive" }
+    function dockUnpin(): string { dockTouch.unpin(); return "released" }
     function rotate(n: string): string { root.applyTransform(Number(n) | 0); return "ok" }
   }
 

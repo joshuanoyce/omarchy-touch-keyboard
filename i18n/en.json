@@ -33,5 +33,7 @@
   "settings.status": "Now: %1, %2.",
   "settings.windowHandles": "Window grab handles",
   "super.workspace": "Workspace %1",
-  "super.moveTo": "Move to %1"
+  "super.moveTo": "Move to %1",
+  "settings.touchButtons": "Touch title-bar buttons",
+  "settings.dockStaysOpen": "Keep dock open after a swipe"
 }

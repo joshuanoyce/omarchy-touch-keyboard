@@ -73,7 +73,7 @@ Rectangle {
         width: parent.width
         spacing: Style.space(6)
         Repeater {
-          model: ["docked", "autoShow", "autoCap", "doubleSpacePeriod", "autoRotate", "rotationLocked", "swapPortrait", "windowHandles"]
+          model: ["docked", "autoShow", "autoCap", "doubleSpacePeriod", "autoRotate", "rotationLocked", "swapPortrait", "windowHandles", "touchButtons", "dockStaysOpen"]
           delegate: Chip {
             required property var modelData
             view: sheet.view

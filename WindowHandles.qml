@@ -13,13 +13,25 @@ import qs.Commons
 //
 // The surface covers the screen but only the pills take input (mask), so
 // everything else passes through to the windows below.
+//
+// Title-bar buttons: Omarchy's title bars accept a touch on their close /
+// tile / maximize / minimize buttons only when the *mouse pointer* is over
+// that window too. With the Type Cover attached the pointer stays wherever the
+// touchpad left it, so taps on those buttons are ignored. With the
+// touchButtons setting on (any mode) this lays its own targets over the
+// buttons and runs the same commands Omarchy gives them. A mouse click on a
+// target does the same thing, and the target draws the hover highlight the
+// title bar would.
 PanelWindow {
   id: win
 
   required property var ctl
 
   readonly property var scr: ctl.keyboardScreen
-  readonly property bool active: ctl.handlesActive && !!scr
+  // Title drag + corner grips: tablet mode only. Button targets: any mode.
+  readonly property bool dragActive: ctl.handlesActive
+  readonly property bool buttonsActive: ctl.buttonsActive
+  readonly property bool active: (dragActive || buttonsActive) && !!scr
 
   screen: scr
   visible: active
@@ -40,6 +52,46 @@ PanelWindow {
   property int titleH: 0
   readonly property int titleButtonsW: 110
 
+  // Omarchy's title-bar buttons (default/hypr/workspace-modes.lua), from the
+  // right edge inwards: close, tile, maximize, minimize. Size 20, laid out by
+  // bar_padding / bar_button_padding like the titlebars plugin does.
+  readonly property int buttonSize: 20
+  property int barPadding: 10
+  property int buttonPadding: 8
+  readonly property int buttonCount: 4
+
+  // How many buttons fit on a bar this wide (titlebars' getVisibleButtonCount).
+  function visibleButtons(w) {
+    var space = w - barPadding * 2
+    var n = 0
+    while (n < buttonCount && space >= buttonSize + buttonPadding) { space -= buttonSize + buttonPadding; n++ }
+    return n
+  }
+
+  // Windows Omarchy gives no title bar (helpers.lua self_framed_apps, plus the
+  // no_bar rules in workspace-modes.lua). Chromium browsers only get one when
+  // set to the system title bar, which can't be seen from here, so they are
+  // left alone rather than risk covering the browser's own buttons.
+  readonly property var noBarClass: /^((google-)?[cC]hrom(e|ium)|[bB]rave-(browser|origin)|[mM]icrosoft-edge|Vivaldi-stable|helium)$|^WebcamOverlay-(small|medium|large)$/
+  function hasTitleBar(c) {
+    if (titleH <= 0) return false
+    if (noBarClass.test(String(c.class || ""))) return false
+    var tags = c.tags || []
+    for (var i = 0; i < tags.length; i++) if (String(tags[i]).replace(/\*$/, "") === "pip") return false
+    if (c.class === "Hermes" && c.title === "Hermes HUD") return false
+    return true
+  }
+
+  function runButton(a, index) {
+    if (!isAddress(a)) return
+    var target = "window = \"address:" + a + "\""
+    if (index === 0) Hyprland.dispatch("hl.dsp.window.close({ " + target + " })")
+    else if (index === 1) Quickshell.execDetached(["omarchy-hyprland-window-tile", a])
+    else if (index === 2) toggleMaximized(a)
+    else if (index === 3) Quickshell.execDetached(["omarchy-hyprland-window-minimize", a])
+    refresh()
+  }
+
   Process {
     id: titleProbe
     command: ["hyprctl", "-j", "getoption", "plugin:hyprbars:bar_height"]
@@ -49,7 +101,20 @@ PanelWindow {
       }
     }
   }
-  Component.onCompleted: titleProbe.running = true
+  Process {
+    id: paddingProbe
+    command: ["sh", "-c", "hyprctl -j getoption plugin:hyprbars:bar_padding; hyprctl -j getoption plugin:hyprbars:bar_button_padding"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        try {
+          var parts = text.trim().split(/\n(?=\{)/)
+          win.barPadding = Math.max(0, Number(JSON.parse(parts[0]).int) || 10)
+          win.buttonPadding = Math.max(0, Number(JSON.parse(parts[1]).int) || 8)
+        } catch (e) {}
+      }
+    }
+  }
+  Component.onCompleted: { titleProbe.running = true; paddingProbe.running = true }
 
   property var monitorInfo: null
   property var handles: []
@@ -96,14 +161,25 @@ PanelWindow {
         return false
       }
       var bottom = w.at[1] + w.size[1]
-      var title = !coveredAt(w.at[0] + w.size[0] / 2, titleH > 0 ? w.at[1] - titleH / 2 : w.at[1] + 6)
-      var gripBL = !maximized && !coveredAt(w.at[0] + 4, bottom - 4)
-      var gripBR = !maximized && !coveredAt(w.at[0] + w.size[0] - 4, bottom - 4)
-      if (!title && !gripBL && !gripBR) continue
+      var title = dragActive && !coveredAt(w.at[0] + w.size[0] / 2, titleH > 0 ? w.at[1] - titleH / 2 : w.at[1] + 6)
+      var gripBL = dragActive && !maximized && !coveredAt(w.at[0] + 4, bottom - 4)
+      var gripBR = dragActive && !maximized && !coveredAt(w.at[0] + w.size[0] - 4, bottom - 4)
+      var buttons = []
+      if (buttonsActive && hasTitleBar(w)) {
+        var n = visibleButtons(w.size[0])
+        var off = barPadding
+        for (var b = 0; b < n; b++) {
+          var bx = w.size[0] - buttonSize - off            // relative to the window's left edge
+          if (!coveredAt(w.at[0] + bx + buttonSize / 2, w.at[1] - titleH / 2)) buttons.push({ index: b, x: bx })
+          off += buttonSize + buttonPadding
+        }
+      }
+      if (!title && !gripBL && !gripBR && buttons.length === 0) continue
       out.push({
         address: String(w.address),
         x: w.at[0] - mon.x, y: w.at[1] - mon.y, w: w.size[0], h: w.size[1],
-        focused: w.focusHistoryID === 0, title: title, gripBL: gripBL, gripBR: gripBR, maximized: maximized
+        focused: w.focusHistoryID === 0, title: title, gripBL: gripBL, gripBR: gripBR, maximized: maximized,
+        buttons: buttons
       })
     }
     handles = out
@@ -119,8 +195,10 @@ PanelWindow {
   Timer { id: rebuildTimer; interval: 60; onTriggered: win.rebuild() }
   // Apps resize themselves without telling Hyprland's event socket, so poll
   // gently while the handles are up.
-  Timer { interval: 1000; repeat: true; running: win.active; onTriggered: win.refresh() }
+  Timer { interval: win.dragActive ? 1000 : 3000; repeat: true; running: win.active; onTriggered: win.refresh() }
   onActiveChanged: refresh()
+  onDragActiveChanged: refresh()
+  onButtonsActiveChanged: refresh()
 
   Connections {
     target: Hyprland
@@ -129,7 +207,7 @@ PanelWindow {
       if (["openwindow", "closewindow", "movewindow", "movewindowv2", "changefloatingmode", "workspace",
            "workspacev2", "activewindow", "activewindowv2", "fullscreen", "activespecial",
            "activespecialv2", "focusedmon", "monitoradded", "monitorremoved"].indexOf(n) >= 0) win.refresh()
-      if (n === "configreloaded") titleProbe.running = true
+      if (n === "configreloaded") { titleProbe.running = true; paddingProbe.running = true }
     }
   }
 
@@ -253,6 +331,7 @@ PanelWindow {
       if (it.modelData.title) list.push(it.titleRegion)
       if (it.modelData.gripBL) list.push(it.blRegion)
       if (it.modelData.gripBR) list.push(it.brRegion)
+      for (var b = 0; b < it.buttonRegions.length; b++) list.push(it.buttonRegions[b])
     }
     hitRegions = list
   }
@@ -301,6 +380,56 @@ PanelWindow {
       property Region titleRegion: Region { item: titleArea }
       property Region blRegion: Region { item: gripBL }
       property Region brRegion: Region { item: gripBR }
+      property var buttonRegions: []
+      function collectButtons() {
+        var list = []
+        for (var i = 0; i < buttonRepeater.count; i++) {
+          var b = buttonRepeater.itemAt(i)
+          if (b) list.push(b.region)
+        }
+        buttonRegions = list
+        Qt.callLater(win.collectRegions)
+      }
+
+      // Targets over the title bar's buttons: one bar-high column per button,
+      // as wide as the button plus the gap beside it, so a fingertip that
+      // lands between two buttons still picks the nearer one.
+      Repeater {
+        id: buttonRepeater
+        model: handle.modelData.buttons || []
+        onCountChanged: Qt.callLater(handle.collectButtons)
+        delegate: Item {
+          id: btn
+          required property var modelData
+          readonly property real pitch: win.buttonSize + win.buttonPadding
+          property Region region: Region { item: btn }
+          x: Math.round(handle.wx + modelData.x - win.buttonPadding / 2)
+          y: Math.round(handle.wy - win.titleH)
+          width: pitch
+          height: win.titleH
+          onXChanged: Qt.callLater(win.collectRegions)
+          onYChanged: Qt.callLater(win.collectRegions)
+          Component.onCompleted: Qt.callLater(handle.collectButtons)
+
+          // The title bar's own hover look: a disc in the bar's text colour.
+          Rectangle {
+            x: win.buttonPadding / 2
+            y: Math.round((win.titleH - win.buttonSize) / 2)
+            width: win.buttonSize
+            height: win.buttonSize
+            radius: width / 2
+            color: Qt.rgba(Color.foreground.r, Color.foreground.g, Color.foreground.b, 0.18)
+            visible: btnMA.pressed || btnMA.containsMouse
+          }
+
+          MouseArea {
+            id: btnMA
+            anchors.fill: parent
+            hoverEnabled: true
+            onClicked: win.runButton(handle.modelData.address, btn.modelData.index)
+          }
+        }
+      }
 
       function globalPos(area, mouse) {
         var p = area.mapToItem(null, mouse.x, mouse.y)

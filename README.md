@@ -49,6 +49,13 @@ Tablet mode means the cover keyboard is detached. In tablet mode the plugin:
 - takes the input-method slot from fcitx5, so it can see when a text field is focused (fcitx5 gets it back when the cover returns);
 - shows the window grab handles and corner resize grips.
 
+## Touch on the title bar and dock
+
+These work with the cover attached as well as in tablet mode:
+
+- **Title-bar buttons:** Omarchy's title bars only take a tap on close, tile, maximize or minimize when the mouse pointer is over that window too, so with the cover attached a finger often did nothing. The plugin lays touch targets over those buttons and runs the same commands. Chromium browsers and other windows Omarchy gives no title bar are left alone. Turn off with **Touch title-bar buttons**.
+- **Dock:** an auto-hidden dock only stays out while the pointer is at its edge, so a swipe up just flashed it. Now a finger on the dock's edge keeps it out until you tap somewhere else, open an app or switch windows. It does this by parking the hidden pointer on the dock's edge; the mouse and touchpad still reveal the dock as before. Turn off with **Keep dock open after a swipe**.
+
 ## Rotation
 
 ![Portrait](docs/portrait.png)
@@ -72,6 +79,7 @@ omarchy-shell touch-keyboard toggle | show | hide | state
 omarchy-shell touch-keyboard layout default|split|small|traditional
 omarchy-shell touch-keyboard rotationLock
 omarchy-shell touch-keyboard handles          # window grab handles on/off
+omarchy-shell touch-keyboard dockPin|dockUnpin  # hold the dock out / let it go
 omarchy-shell touch-keyboard key k 64         # send a key (mods: 1 shift, 4 ctrl, 8 alt, 64 super)
 ```
 
@@ -93,6 +101,7 @@ Written and used on a Surface Pro 6 (linux-surface kernel, Hyprland 0.56, Omarch
 - auto pop-up on text fields
 - Super shortcuts (workspace switching, the keybindings menu)
 - dragging, resizing and double-tap-to-maximize windows by finger
+- holding the dock out (via the `dockPin` / `dockUnpin` IPC; finger swipes still to be confirmed)
 
 Not yet confirmed on other devices:
 
